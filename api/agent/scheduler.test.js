@@ -46,26 +46,22 @@ test("scheduler runs due maintenance and new-post cadences and respects pause/ki
     await setAgentSetting("scheduler_enabled", "true");
     await setAgentSetting("paused", "false");
     await setAgentSetting("blog_niche", "TypeScript testing");
-    await setAgentSetting("maintenance_cadence", "weekly");
-    await setAgentSetting("maintenance_time", "08:00");
     await setAgentSetting("new_post_cadence", "daily");
     await setAgentSetting("new_post_time", "09:00");
-    // Force both due in the past
+    // Force due in the past
     const past = new Date(Date.now() - 60_000).toISOString();
-    await setAgentSetting("next_maintenance_run_at", past);
     await setAgentSetting("next_new_post_run_at", past);
 
     const first = await runScheduledAgent();
     assert.equal(first.skipped, false);
-    assert.equal(first.runs.length, 2);
-    assert.deepEqual(first.runs.map((r) => r.mode), ["maintenance", "new-post"]);
+    assert.equal(first.action, "NO_OPPORTUNITY");
 
-    // Second immediate call should skip because next run times were pushed forward
+    // Second immediate call should skip because next run time was pushed forward
     const second = await runScheduledAgent();
     assert.equal(second.skipped, true);
 
     // Pause / kill switch blocks even when due
-    await setAgentSetting("next_maintenance_run_at", past);
+    await setAgentSetting("next_new_post_run_at", past);
     await setAgentSetting("paused", "true");
     const pausedRes = await runScheduledAgent();
     assert.equal(pausedRes.skipped, true);

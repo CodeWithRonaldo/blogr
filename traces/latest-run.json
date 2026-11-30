@@ -1,49 +1,35 @@
 {
-  "runId": "d0be5cd2-ffee-44a4-be7f-db803207aab4",
+  "runId": "fc45aa9d-94fe-4aa7-93eb-e62273425130",
   "platform": "blogger",
   "mode": "new-post",
-  "status": "completed",
-  "action": "DRAFT_CREATED",
+  "status": "failed",
+  "action": null,
   "trace": {
-    "id": "d0be5cd2-ffee-44a4-be7f-db803207aab4",
-    "startedAt": "2026-11-29T15:03:26.201Z",
+    "id": "fc45aa9d-94fe-4aa7-93eb-e62273425130",
+    "startedAt": "2026-11-30T16:55:05.941Z",
     "toolCalls": [
       {
         "tool": "blogger.posts.list",
         "status": "ok",
-        "resultCount": 2
+        "resultCount": 3
       },
       {
         "tool": "treg.web.search",
-        "status": "ok",
-        "query": "Renewable Energy competitor articles guides coverage",
-        "resultCount": 8
+        "status": "error",
+        "query": "SEO competitor articles guides coverage"
       },
       {
         "tool": "treg.web.search",
-        "status": "ok",
-        "query": "Renewable Energy latest developments unanswered questions practical problems 2026",
-        "resultCount": 8
-      },
-      {
-        "tool": "llm.create-research-draft",
-        "status": "ok"
-      },
-      {
-        "tool": "blogger.posts.insert",
-        "status": "ok",
-        "draftId": "593353945086632070"
+        "status": "error",
+        "query": "SEO latest developments unanswered questions practical problems 2026"
       }
     ],
-    "destination": {
-      "id": "593353945086632070",
-      "url": "https://webnews28.blogspot.com/"
-    },
-    "finishedAt": "2026-11-29T15:03:37.943Z",
+    "finishedAt": "2026-11-30T16:55:07.668Z",
+    "error": "Agent paused",
     "metrics": {
-      "toolCalls": 5,
+      "toolCalls": 3,
       "tregSearches": 2,
-      "llmCalls": 1,
+      "llmCalls": 0,
       "estimatedCostUsd": "$0.00 (Groq free tier / Treg credits)"
     }
   }
