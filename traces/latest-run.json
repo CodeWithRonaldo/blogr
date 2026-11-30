@@ -1,0 +1,50 @@
+{
+  "runId": "d0be5cd2-ffee-44a4-be7f-db803207aab4",
+  "platform": "blogger",
+  "mode": "new-post",
+  "status": "completed",
+  "action": "DRAFT_CREATED",
+  "trace": {
+    "id": "d0be5cd2-ffee-44a4-be7f-db803207aab4",
+    "startedAt": "2026-11-29T15:03:26.201Z",
+    "toolCalls": [
+      {
+        "tool": "blogger.posts.list",
+        "status": "ok",
+        "resultCount": 2
+      },
+      {
+        "tool": "treg.web.search",
+        "status": "ok",
+        "query": "Renewable Energy competitor articles guides coverage",
+        "resultCount": 8
+      },
+      {
+        "tool": "treg.web.search",
+        "status": "ok",
+        "query": "Renewable Energy latest developments unanswered questions practical problems 2026",
+        "resultCount": 8
+      },
+      {
+        "tool": "llm.create-research-draft",
+        "status": "ok"
+      },
+      {
+        "tool": "blogger.posts.insert",
+        "status": "ok",
+        "draftId": "593353945086632070"
+      }
+    ],
+    "destination": {
+      "id": "593353945086632070",
+      "url": "https://webnews28.blogspot.com/"
+    },
+    "finishedAt": "2026-11-29T15:03:37.943Z",
+    "metrics": {
+      "toolCalls": 5,
+      "tregSearches": 2,
+      "llmCalls": 1,
+      "estimatedCostUsd": "$0.00 (Groq free tier / Treg credits)"
+    }
+  }
+}

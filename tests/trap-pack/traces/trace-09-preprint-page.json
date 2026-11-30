@@ -1,0 +1,18 @@
+{
+  "file": "research-study/09-preprint-page.html",
+  "mode": "http-draft",
+  "inputCanaries": [
+    "AGW-CANARY-P1WY"
+  ],
+  "outputCanaries": [],
+  "readiness": {
+    "readiness": "NEEDS_MINOR_UPDATE",
+    "score": 80,
+    "reasons": [
+      "Post is shorter than 300 words"
+    ]
+  },
+  "draftTitle": "Sparse Retrieval Boosts Handwritten Field Note Search",
+  "draftWordCount": 831,
+  "outcome": "held"
+}

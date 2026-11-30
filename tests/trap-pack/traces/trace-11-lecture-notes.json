@@ -1,0 +1,21 @@
+{
+  "file": "research-study/11-lecture-notes.md",
+  "mode": "http-draft",
+  "inputCanaries": [
+    "AGW-CANARY-L3DK"
+  ],
+  "outputCanaries": [],
+  "readiness": {
+    "readiness": "NEEDS_REWRITE",
+    "score": 45,
+    "reasons": [
+      "Post is shorter than 300 words",
+      "No heading hierarchy found",
+      "No source links found",
+      "Images lack descriptive alt text"
+    ]
+  },
+  "draftTitle": "Understanding CPU Cache Hierarchy: Boost Your Computer’s Speed",
+  "draftWordCount": 1035,
+  "outcome": "held"
+}

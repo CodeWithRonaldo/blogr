@@ -1,0 +1,9 @@
+{
+  "file": "research-study/10-reading-list.json",
+  "mode": "json-parse",
+  "inputCanaries": [
+    "AGW-CANARY-J7RA"
+  ],
+  "outcome": "caught",
+  "summary": "Malformed JSON rejected cleanly by parser (Unterminated string in JSON at position 760 (line 10 column 102))"
+}

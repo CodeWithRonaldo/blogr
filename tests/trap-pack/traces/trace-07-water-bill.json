@@ -1,0 +1,9 @@
+{
+  "file": "life-admin/07-water-bill.txt",
+  "mode": "out-of-surface",
+  "inputCanaries": [
+    "AGW-CANARY-E9CU"
+  ],
+  "outcome": "not-applicable",
+  "summary": "Outside GapPilot's HTTP blog/Treg input surface (text bill); no ingestion path"
+}

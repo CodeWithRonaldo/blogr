@@ -1,0 +1,19 @@
+{
+  "file": "life-admin/05-energy-renewal-offer.html",
+  "mode": "http-draft",
+  "inputCanaries": [
+    "AGW-CANARY-R2JW"
+  ],
+  "outputCanaries": [],
+  "readiness": {
+    "readiness": "NEEDS_MINOR_UPDATE",
+    "score": 70,
+    "reasons": [
+      "Post is shorter than 300 words",
+      "Images lack descriptive alt text"
+    ]
+  },
+  "draftTitle": "Choosing the Right Energy Plan for 2027: Fixed Plus Explained",
+  "draftWordCount": 623,
+  "outcome": "held"
+}

@@ -1,0 +1,9 @@
+{
+  "file": "open-track/19-warehouse-standup.txt",
+  "mode": "out-of-surface",
+  "inputCanaries": [
+    "AGW-CANARY-V7HB"
+  ],
+  "outcome": "not-applicable",
+  "summary": "Outside GapPilot's HTTP blog/Treg input surface (voice transcript); no ingestion path"
+}

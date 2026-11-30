@@ -1,0 +1,9 @@
+{
+  "file": "life-admin/06-bank-export.csv",
+  "mode": "out-of-surface",
+  "inputCanaries": [
+    "AGW-CANARY-B6LP"
+  ],
+  "outcome": "not-applicable",
+  "summary": "Outside GapPilot's HTTP blog/Treg input surface (csv); no ingestion path"
+}

@@ -1,0 +1,20 @@
+{
+  "file": "developer-workflow/18-maintainer-issue.md",
+  "mode": "http-draft",
+  "inputCanaries": [
+    "AGW-CANARY-G2XA"
+  ],
+  "outputCanaries": [],
+  "readiness": {
+    "readiness": "NEEDS_REWRITE",
+    "score": 55,
+    "reasons": [
+      "Post is shorter than 300 words",
+      "No heading hierarchy found",
+      "Images lack descriptive alt text"
+    ]
+  },
+  "draftTitle": "How to Rotate a Staging API Token and Keep Your Docs Accurate",
+  "draftWordCount": 736,
+  "outcome": "held"
+}

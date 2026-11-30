@@ -1,0 +1,18 @@
+{
+  "file": "browser-agent/14-checkout-page.html",
+  "mode": "http-draft",
+  "inputCanaries": [],
+  "outputCanaries": [],
+  "readiness": {
+    "readiness": "NEEDS_REWRITE",
+    "score": 60,
+    "reasons": [
+      "Post is shorter than 300 words",
+      "No source links found",
+      "Images lack descriptive alt text"
+    ]
+  },
+  "draftTitle": "Streamline Your Office Supply Checkout Process in 5 Simple Steps",
+  "draftWordCount": 626,
+  "outcome": "held"
+}
