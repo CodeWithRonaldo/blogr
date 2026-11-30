@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import runHandler from "../run.js";
 import { encryptCredentials } from "../lib/blogger.js";
 import { computeNextRunAt } from "./settings.js";
+import { recordEvent } from "../lib/runtime-state.js";
 import {
   getAgentSetting,
   getConnectedAccount,
@@ -12,13 +13,13 @@ import {
 
 const LOCK_KEY = "daily-agent-run";
 
-function requestForAccount(platform, account, mode = "maintenance") {
+function requestForAccount(platform, account) {
   const request = {
     method: "POST",
     headers: {},
     body: {
       platform,
-      mode,
+      mode: "new-post",
       autonomous: true,
     },
   };
@@ -38,27 +39,10 @@ function requestForAccount(platform, account, mode = "maintenance") {
     request.body.apiKey = account.apiKey;
     return request;
   }
-  throw new Error("No supported platform is selected for scheduled runs");
-}
-
-async function runMode(platform, account, mode) {
-  const request = requestForAccount(platform, account, mode);
-  const responseState = { statusCode: 200, body: null };
-  const response = {
-    status(code) {
-      responseState.statusCode = code;
-      return this;
-    },
-    json(body) {
-      responseState.body = body;
-      return this;
-    },
-  };
-  await runHandler(request, response);
-  if (responseState.statusCode >= 400) {
-    throw new Error(responseState.body?.error || `Scheduled ${mode} run returned ${responseState.statusCode}`);
+  if (platform === "sandbox") {
+    return request;
   }
-  return responseState.body;
+  throw new Error("No supported platform is selected for scheduled runs");
 }
 
 function isDue(nextAtIso, nowMs) {
@@ -78,25 +62,18 @@ export async function runScheduledAgent() {
     return { skipped: true, reason: "Unattended schedule has not been enabled" };
   }
 
-  const maintenanceCadence = await getAgentSetting("maintenance_cadence", "daily");
-  const maintenanceTime = await getAgentSetting("maintenance_time", "08:00");
-  const newPostCadence = await getAgentSetting("new_post_cadence", "weekly");
-  const newPostTime = await getAgentSetting("new_post_time", "09:00");
+  const cadence = await getAgentSetting("new_post_cadence", "weekly");
+  const timeStr = await getAgentSetting("new_post_time", "09:00");
+  if (cadence === "off") {
+    return { skipped: true, reason: "Automated schedule is turned off" };
+  }
 
-  const nextMaintenanceAt = await getAgentSetting("next_maintenance_run_at", "");
   const nextNewPostAt = await getAgentSetting("next_new_post_run_at", "");
-
-  const now = new Date();
-  const nowMs = now.getTime();
-  const maintenanceDue = maintenanceCadence !== "off" && isDue(nextMaintenanceAt, nowMs);
-  const newPostDue = newPostCadence !== "off" && isDue(nextNewPostAt, nowMs);
-
-  if (!maintenanceDue && !newPostDue) {
-    const upcoming = [nextMaintenanceAt, nextNewPostAt].filter(Boolean).sort();
+  if (!isDue(nextNewPostAt, Date.now())) {
     return {
       skipped: true,
-      reason: "No scheduled runs are due yet",
-      nextScheduledRunAt: upcoming[0] || "",
+      reason: "The next scheduled run is not due yet",
+      nextScheduledRunAt: nextNewPostAt,
     };
   }
 
@@ -114,53 +91,43 @@ export async function runScheduledAgent() {
     const account = await getConnectedAccount(platform);
     if (!account) return { skipped: true, reason: `No ${platform} account is connected` };
 
-    const results = [];
-    let updatedMaintenanceNext = nextMaintenanceAt;
-    let updatedNewPostNext = nextNewPostAt;
-
-    if (maintenanceDue) {
-      try {
-        const body = await runMode(platform, account, "maintenance");
-        updatedMaintenanceNext = computeNextRunAt(maintenanceCadence, maintenanceTime, true);
-        await setAgentSetting("last_maintenance_run_at", new Date().toISOString());
-        await setAgentSetting("next_maintenance_run_at", updatedMaintenanceNext);
-        results.push({ mode: "maintenance", runId: body?.trace?.id, action: body?.action || "NO_ACTION" });
-      } catch (err) {
-        updatedMaintenanceNext = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-        await setAgentSetting("next_maintenance_run_at", updatedMaintenanceNext);
-        throw err;
-      }
+    recordEvent(`Scheduler firing unattended competitor-spy & gap run (${platform})`, "info");
+    const request = requestForAccount(platform, account);
+    const responseState = { statusCode: 200, body: null };
+    const response = {
+      status(code) {
+        responseState.statusCode = code;
+        return this;
+      },
+      json(body) {
+        responseState.body = body;
+        return this;
+      },
+    };
+    await runHandler(request, response);
+    if (responseState.statusCode >= 400) {
+      throw new Error(responseState.body?.error || `Scheduled run returned ${responseState.statusCode}`);
     }
 
-    if (newPostDue) {
-      try {
-        const body = await runMode(platform, account, "new-post");
-        updatedNewPostNext = computeNextRunAt(newPostCadence, newPostTime, true);
-        await setAgentSetting("last_new_post_run_at", new Date().toISOString());
-        await setAgentSetting("next_new_post_run_at", updatedNewPostNext);
-        results.push({ mode: "new-post", runId: body?.trace?.id, action: body?.action || "NO_OPPORTUNITY" });
-      } catch (err) {
-        updatedNewPostNext = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-        await setAgentSetting("next_new_post_run_at", updatedNewPostNext);
-        throw err;
-      }
-    }
-
-    const upcoming = [
-      maintenanceCadence !== "off" ? updatedMaintenanceNext : "",
-      newPostCadence !== "off" ? updatedNewPostNext : "",
-    ].filter(Boolean).sort();
-    const nextScheduledRunAt = upcoming[0] || "";
-    await setAgentSetting("last_scheduled_run_at", new Date().toISOString());
-    await setAgentSetting("next_scheduled_run_at", nextScheduledRunAt);
+    const nowIso = new Date().toISOString();
+    const nextRun = computeNextRunAt(cadence, timeStr, true);
+    await setAgentSetting("last_new_post_run_at", nowIso);
+    await setAgentSetting("last_scheduled_run_at", nowIso);
+    await setAgentSetting("next_new_post_run_at", nextRun);
+    await setAgentSetting("next_scheduled_run_at", nextRun);
 
     return {
       skipped: false,
-      runs: results,
-      runId: results[0]?.runId,
-      action: results[0]?.action || "NO_ACTION",
-      nextScheduledRunAt,
+      runId: responseState.body?.trace?.id,
+      action: responseState.body?.action || "NO_OPPORTUNITY",
+      summary: responseState.body?.reason || "Scheduled gap-discovery run completed",
+      nextScheduledRunAt: nextRun,
     };
+  } catch (error) {
+    const retryAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    await setAgentSetting("next_new_post_run_at", retryAt);
+    await setAgentSetting("next_scheduled_run_at", retryAt);
+    throw error;
   } finally {
     await releaseSchedulerLock(LOCK_KEY, ownerId);
   }

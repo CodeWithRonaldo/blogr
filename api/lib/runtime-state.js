@@ -17,14 +17,21 @@ export function setPaused(nextPaused) {
     abortActiveRun();
     activeRun = null;
   }
-  recordEvent(paused ? "Agent paused" : "Agent resumed", paused ? "warning" : "success");
+  recordEvent(
+    paused ? "Agent paused" : "Agent resumed",
+    paused ? "warning" : "success",
+  );
   return getRuntimeState();
 }
 
 export function startRun(runId, controller) {
   activeController = controller;
-  activeRun = { id: runId, startedAt: new Date().toISOString(), step: "Starting" };
-  recordEvent("Agent run started", "info");
+  activeRun = {
+    id: runId,
+    startedAt: new Date().toISOString(),
+    step: "Starting",
+  };
+  recordEvent(`Agent run started (${runId.slice(0, 8)})`, "info");
   return activeRun;
 }
 
@@ -47,15 +54,43 @@ export function failRun(error) {
 
 export function abortActiveRun(reason = "Agent paused") {
   activeController?.abort(new Error(reason));
-  if (activeRun) recordEvent(reason, "warning");
+  if (activeRun)
+    recordEvent(
+      `Kill switch triggered: ${reason} (aborted run ${activeRun.id.slice(0, 8)})`,
+      "warning",
+    );
 }
 
-export function recordEvent(message, type = "info") {
+const ANSI = {
+  reset: "\x1b[0m",
+  bold: "\x1b[1m",
+  dim: "\x1b[2m",
+  cyan: "\x1b[36m",
+  green: "\x1b[32m",
+  yellow: "\x1b[33m",
+  red: "\x1b[31m",
+  blue: "\x1b[34m",
+};
+
+export function recordEvent(message, type = "info", detail = "") {
+  const timestamp = new Date().toISOString();
   recentEvents.push({
     id: crypto.randomUUID(),
     message,
     type,
-    timestamp: new Date().toISOString(),
+    timestamp,
   });
   if (recentEvents.length > 100) recentEvents.shift();
+  const time = timestamp.slice(11, 19);
+  const badge = type === "error"
+    ? `${ANSI.red}${ANSI.bold}ERR ${ANSI.reset}`
+    : type === "warning"
+      ? `${ANSI.yellow}${ANSI.bold}STOP${ANSI.reset}`
+      : type === "success"
+        ? `${ANSI.green}${ANSI.bold}DONE${ANSI.reset}`
+        : `${ANSI.blue}${ANSI.bold}INFO${ANSI.reset}`;
+  console.log(`${ANSI.dim}[${time}Z]${ANSI.reset} ${ANSI.cyan}${ANSI.bold}DBlogr${ANSI.reset} ${badge} ${message}`);
+  if (detail) {
+    console.log(`${ANSI.dim}           │ ${detail}${ANSI.reset}`);
+  }
 }
