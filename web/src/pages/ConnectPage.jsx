@@ -2,6 +2,22 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import styles from "./ConnectPage.module.css";
 
+function utcTimeToLocal(utcTime) {
+  if (typeof utcTime !== "string" || !utcTime.includes(":")) return utcTime;
+  const [hh, mm] = utcTime.split(":").map(Number);
+  const d = new Date();
+  d.setUTCHours(hh, mm, 0, 0);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function localTimeToUtc(localTime) {
+  if (typeof localTime !== "string" || !localTime.includes(":")) return localTime;
+  const [hh, mm] = localTime.split(":").map(Number);
+  const d = new Date();
+  d.setHours(hh, mm, 0, 0);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
 export default function ConnectPage() {
   const { platform } = useParams();
   const navigate = useNavigate();
@@ -21,7 +37,7 @@ export default function ConnectPage() {
   const [profileSaved, setProfileSaved] = useState("");
 
   useEffect(() => {
-    if (!["devto", "blogger"].includes(platform)) navigate("/", { replace: true });
+    if (!["devto", "blogger", "sandbox"].includes(platform)) navigate("/", { replace: true });
   }, [navigate, platform]);
 
   useEffect(() => {
@@ -32,9 +48,9 @@ export default function ConnectPage() {
         setBlogNiche(data.blogNiche || "");
         setCompetitorDomains(data.competitorDomains || "");
         setMaintenanceCadence(data.maintenanceCadence || "daily");
-        setMaintenanceTime(data.maintenanceTime || "08:00");
+        setMaintenanceTime(utcTimeToLocal(data.maintenanceTime || "08:00"));
         setNewPostCadence(data.newPostCadence || "weekly");
-        setNewPostTime(data.newPostTime || "09:00");
+        setNewPostTime(utcTimeToLocal(data.newPostTime || "09:00"));
       })
       .catch(() => {});
   }, []);
@@ -113,9 +129,9 @@ export default function ConnectPage() {
           blogNiche,
           competitorDomains,
           maintenanceCadence,
-          maintenanceTime,
+          maintenanceTime: localTimeToUtc(maintenanceTime),
           newPostCadence,
-          newPostTime,
+          newPostTime: localTimeToUtc(newPostTime),
         }),
       });
       if (response.ok) {
@@ -123,9 +139,9 @@ export default function ConnectPage() {
         setBlogNiche(data.blogNiche || "");
         setCompetitorDomains(data.competitorDomains || "");
         setMaintenanceCadence(data.maintenanceCadence || "daily");
-        setMaintenanceTime(data.maintenanceTime || "08:00");
+        setMaintenanceTime(utcTimeToLocal(data.maintenanceTime || "08:00"));
         setNewPostCadence(data.newPostCadence || "weekly");
-        setNewPostTime(data.newPostTime || "09:00");
+        setNewPostTime(utcTimeToLocal(data.newPostTime || "09:00"));
         setProfileSaved("Blog niche, competitors & schedules saved");
       }
     } finally {
@@ -136,6 +152,94 @@ export default function ConnectPage() {
   async function openDashboard() {
     await saveBlogProfile();
     navigate("/dashboard");
+  }
+
+  async function connectSandbox(event) {
+    event.preventDefault();
+    setSavingProfile(true);
+    setError("");
+    try {
+      const response = await fetch("/api/sandbox/connect", { method: "POST" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not connect Sandbox Blog");
+      sessionStorage.setItem("gapilot_platform", "sandbox");
+      await saveBlogProfile();
+      navigate("/dashboard");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  if (platform === "sandbox") {
+    return (
+      <div className={styles.page}>
+        <div className={styles.content}>
+          <Link className={styles.back} to="/">← All platforms</Link>
+          <p className={styles.eyebrow}>Sandbox setup (No OAuth)</p>
+          <h1>Connect local Sandbox Blog</h1>
+          <p className={styles.intro}>Pre-loaded with 3 sample blog posts (one ready, two needing updates). DBlogr runs real Treg research, Groq drafting, live monitoring, kill switch, and audit logging locally.</p>
+          <div className={styles.permissionGrid}>
+            <div><strong>Read</strong><span>3 local sample blog posts</span></div>
+            <div><strong>Write</strong><span>Save unpublished drafts to data/sandbox-drafts.json</span></div>
+            <div><strong>Never</strong><span>Requires personal OAuth or external keys</span></div>
+          </div>
+          <form className={styles.form} onSubmit={connectSandbox}>
+            <label htmlFor="sandboxNiche">Blog niche / category</label>
+            <input
+              id="sandboxNiche"
+              type="text"
+              value={blogNiche}
+              onChange={(event) => { setBlogNiche(event.target.value); setProfileSaved(""); }}
+              maxLength={240}
+              placeholder="e.g. Linux servers, Docker, TypeScript"
+            />
+            <label htmlFor="sandboxCompetitors">Competitor domains (optional, up to 3)</label>
+            <input
+              id="sandboxCompetitors"
+              type="text"
+              value={competitorDomains}
+              onChange={(event) => { setCompetitorDomains(event.target.value); setProfileSaved(""); }}
+              maxLength={240}
+              placeholder="e.g. digitalocean.com, betterstack.com"
+            />
+            <label htmlFor="sandboxNewCadence">Automated run schedule (local time)</label>
+            <div className={styles.scheduleGrid}>
+              <div>
+                <select
+                  id="sandboxNewCadence"
+                  value={newPostCadence}
+                  onChange={(event) => { setNewPostCadence(event.target.value); setProfileSaved(""); }}
+                >
+                  <option value="daily">Daily</option>
+                  <option value="3x_weekly">Every 2–3 days (3x/week)</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="biweekly">Bi-weekly</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+              <div>
+                <input
+                  aria-label="Run time (UTC)"
+                  type="time"
+                  value={newPostTime}
+                  onChange={(event) => { setNewPostTime(event.target.value); setProfileSaved(""); }}
+                  disabled={newPostCadence === "off"}
+                />
+              </div>
+            </div>
+            {error && <div className={styles.error} role="alert">{error}</div>}
+            <div className={styles.actions}>
+              <button type="submit" disabled={savingProfile}>
+                {savingProfile ? "Connecting…" : "Connect Sandbox & open dashboard"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
   }
 
   if (platform === "blogger") {
@@ -198,30 +302,9 @@ export default function ConnectPage() {
                     placeholder="e.g. makeuseof.com, howtogeek.com, androidpolice.com"
                   />
                   <p className={styles.help}>DBlogr uses your niche and competitors to find content gaps automatically without asking for a research focus later.</p>
+                  <label htmlFor="bloggerNewCadence">Automated run schedule (local time)</label>
                   <div className={styles.scheduleGrid}>
                     <div>
-                      <label htmlFor="bloggerMaintCadence">Existing post check</label>
-                      <select
-                        id="bloggerMaintCadence"
-                        value={maintenanceCadence}
-                        onChange={(event) => { setMaintenanceCadence(event.target.value); setProfileSaved(""); }}
-                      >
-                        <option value="daily">Daily</option>
-                        <option value="weekly">Weekly</option>
-                        <option value="biweekly">Bi-weekly</option>
-                        <option value="monthly">Monthly</option>
-                        <option value="off">Off</option>
-                      </select>
-                      <input
-                        aria-label="Existing post check time (UTC)"
-                        type="time"
-                        value={maintenanceTime}
-                        onChange={(event) => { setMaintenanceTime(event.target.value); setProfileSaved(""); }}
-                        disabled={maintenanceCadence === "off"}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="bloggerNewCadence">New post creation</label>
                       <select
                         id="bloggerNewCadence"
                         value={newPostCadence}
@@ -234,8 +317,10 @@ export default function ConnectPage() {
                         <option value="monthly">Monthly</option>
                         <option value="off">Off</option>
                       </select>
+                    </div>
+                    <div>
                       <input
-                        aria-label="New post creation time (UTC)"
+                        aria-label="Run time (UTC)"
                         type="time"
                         value={newPostTime}
                         onChange={(event) => { setNewPostTime(event.target.value); setProfileSaved(""); }}
@@ -243,7 +328,7 @@ export default function ConnectPage() {
                       />
                     </div>
                   </div>
-                  <p className={styles.help}>Times are in UTC. Both tasks run independently on your chosen schedule.</p>
+                  <p className={styles.help}>DBlogr runs unattended at your chosen UTC time to spy on competitors and draft new gap posts.</p>
                   {profileSaved && <div className={styles.success} role="status">{profileSaved}</div>}
                   <div className={styles.actions}>
                     <button type="button" onClick={openDashboard} disabled={savingProfile}>
@@ -308,30 +393,9 @@ export default function ConnectPage() {
             placeholder="e.g. css-tricks.com, web.dev, smashingmagazine.com"
           />
           <p className={styles.help}>DBlogr uses your niche and competitors to find content gaps automatically.</p>
+          <label htmlFor="devtoNewCadence">Automated run schedule (local time)</label>
           <div className={styles.scheduleGrid}>
             <div>
-              <label htmlFor="devtoMaintCadence">Existing post check</label>
-              <select
-                id="devtoMaintCadence"
-                value={maintenanceCadence}
-                onChange={(event) => { setMaintenanceCadence(event.target.value); setProfileSaved(""); }}
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Bi-weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="off">Off</option>
-              </select>
-              <input
-                aria-label="Existing post check time (UTC)"
-                type="time"
-                value={maintenanceTime}
-                onChange={(event) => { setMaintenanceTime(event.target.value); setProfileSaved(""); }}
-                disabled={maintenanceCadence === "off"}
-              />
-            </div>
-            <div>
-              <label htmlFor="devtoNewCadence">New post creation</label>
               <select
                 id="devtoNewCadence"
                 value={newPostCadence}
@@ -344,8 +408,10 @@ export default function ConnectPage() {
                 <option value="monthly">Monthly</option>
                 <option value="off">Off</option>
               </select>
+            </div>
+            <div>
               <input
-                aria-label="New post creation time (UTC)"
+                aria-label="Run time (UTC)"
                 type="time"
                 value={newPostTime}
                 onChange={(event) => { setNewPostTime(event.target.value); setProfileSaved(""); }}
@@ -353,7 +419,7 @@ export default function ConnectPage() {
               />
             </div>
           </div>
-          <p className={styles.help}>Times are in UTC. Both tasks run independently on your chosen schedule.</p>
+          <p className={styles.help}>DBlogr runs unattended at your chosen UTC time to spy on competitors and draft new gap posts.</p>
           {error && <div className={styles.error} role="alert">{error}</div>}
           {account && (
             <div className={styles.success} role="status">

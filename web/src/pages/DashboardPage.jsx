@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./DashboardPage.module.css";
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const [platform] = useState(sessionStorage.getItem("gapilot_platform") || "devto");
-  const [mode, setMode] = useState("maintenance");
   const [runtime, setRuntime] = useState({
     paused: false,
     activeRun: null,
@@ -69,10 +68,23 @@ export default function DashboardPage() {
     }
   }
 
+  const lastEventIdRef = useRef("");
+
   async function refreshRuntime() {
     try {
       const response = await fetch("/api/agent/status");
-      if (response.ok) setRuntime(await response.json());
+      if (response.ok) {
+        const next = await response.json();
+        setRuntime(next);
+        const latestEventId = next.recentEvents?.[0]?.id || "";
+        if (latestEventId && latestEventId !== lastEventIdRef.current) {
+          lastEventIdRef.current = latestEventId;
+          if (!next.activeRun) {
+            void refreshRuns();
+            void refreshHistory();
+          }
+        }
+      }
     } catch {
       // The dashboard remains usable if the status endpoint is temporarily unavailable.
     }
@@ -114,7 +126,7 @@ export default function DashboardPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           platform,
-          mode: mode === "new-post" ? "new-post" : "maintenance",
+          mode: "new-post",
           autonomous: true,
           apiKey: sessionStorage.getItem("gapilot_devto_key"),
         }),
@@ -159,7 +171,12 @@ export default function DashboardPage() {
           },
           ...(sourcePostId ? { sourcePostId } : {}),
         };
-      const response = await fetch(platform === "blogger" ? "/api/blogger/draft" : "/api/devto/draft", {
+      const endpoint = platform === "blogger"
+        ? "/api/blogger/draft"
+        : platform === "sandbox"
+          ? "/api/sandbox/draft"
+          : "/api/devto/draft";
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(requestBody),
@@ -212,48 +229,23 @@ export default function DashboardPage() {
       <main className={styles.content}>
         <div className={styles.heading}>
           <div>
-            <p className={styles.eyebrow}>Blog agent</p>
+            <p className={styles.eyebrow}>Competitor-spy &amp; gap agent</p>
             <h1>Agent dashboard</h1>
-          </div>
-          <button className={styles.runButton} type="button" onClick={runNow} disabled={running || runtime.paused}>
-            {running ? "Working…" : mode === "new-post" ? "Research & draft" : "Check next post"}
-          </button>
-        </div>
-
-        {error && <div className={styles.error} role="alert">{error}</div>}
-
-        <section className={styles.modePanel}>
-          <div>
-            <p className={styles.eyebrow}>Choose a task</p>
-            <h2>What should the agent work on?</h2>
-          </div>
-          <div className={styles.modeButtons} role="group" aria-label="Agent task">
-            <button
-              type="button"
-              className={mode === "maintenance" ? styles.selectedMode : ""}
-              onClick={() => setMode("maintenance")}
-            >
-              Maintain existing posts
-            </button>
-            <button
-              type="button"
-              className={mode === "new-post" ? styles.selectedMode : ""}
-              onClick={() => setMode("new-post")}
-            >
-              Find a new post opportunity
-            </button>
-          </div>
-          {mode === "new-post" && (
             <p className={styles.nicheHint}>
               {runtime.blogNiche
-                ? <>Using saved niche: <strong>{runtime.blogNiche}</strong>{runtime.competitorDomains ? ` · Competitors: ${runtime.competitorDomains}` : ""} · </>
+                ? <>Niche: <strong>{runtime.blogNiche}</strong>{runtime.competitorDomains ? ` · Competitors: ${runtime.competitorDomains}` : ""} · </>
                 : "No niche saved yet (inferring from your posts) · "}
               <button type="button" className={styles.linkButton} onClick={() => navigate(`/connect/${platform}`)}>
                 Edit in setup
               </button>
             </p>
-          )}
-        </section>
+          </div>
+          <button className={styles.runButton} type="button" onClick={runNow} disabled={running || runtime.paused}>
+            {running ? "Researching…" : "Find opportunity & draft"}
+          </button>
+        </div>
+
+        {error && <div className={styles.error} role="alert">{error}</div>}
 
         <section className={styles.metrics}>
           <article>
@@ -263,20 +255,20 @@ export default function DashboardPage() {
           </article>
           <article>
             <span>Platform</span>
-            <strong>{platform === "blogger" ? "Blogger" : "Dev.to"}</strong>
-            <small>Connected account</small>
+            <strong>{platform === "blogger" ? "Blogger" : platform === "sandbox" ? "Sandbox Blog" : "Dev.to"}</strong>
+            <small>{platform === "sandbox" ? "Local judge demo (no OAuth)" : "Connected account"}</small>
           </article>
           <article>
             <span>Cadence</span>
             <strong>
-              {runtime.schedulerEnabled
-                ? `Check: ${runtime.maintenanceCadence || "daily"} · New: ${runtime.newPostCadence || "weekly"}`
+              {runtime.schedulerEnabled && runtime.newPostCadence !== "off"
+                ? `Unattended (${runtime.newPostCadence || "weekly"})`
                 : "Schedule off"}
             </strong>
             <small>
               {runtime.nextScheduledRunAt
                 ? `Next run ${new Date(runtime.nextScheduledRunAt).toLocaleString()}`
-                : runtime.allowMultipleRunsPerDay ? "Repeat runs enabled for testing" : "Independent maintenance & gap schedules"}
+                : "Runs automatically at your scheduled UTC time"}
             </small>
           </article>
           <article>
@@ -340,10 +332,10 @@ export default function DashboardPage() {
             </div>
             <div className={styles.safetyList}>
               <div><span>Publishing</span><strong>Blocked</strong></div>
-              <div><span>Daily schedule</span><strong>{runtime.schedulerEnabled ? "Enabled" : "Disabled"}</strong></div>
-              <div><span>Ready posts</span><strong>Skip research</strong></div>
+              <div><span>Schedule</span><strong>{runtime.schedulerEnabled ? (runtime.newPostCadence || "weekly") : "Disabled"}</strong></div>
+              <div><span>Duplicate topics</span><strong>Blocked</strong></div>
               <div><span>Draft writes</span><strong>Allowed</strong></div>
-              <div><span>Cost limit</span><strong>Server configured</strong></div>
+              <div><span>Grounding</span><strong>≥3 Treg sources</strong></div>
             </div>
             <button
               className={`${styles.pauseWide} ${runtime.paused ? styles.resumeWide : ""}`}
@@ -368,7 +360,7 @@ export default function DashboardPage() {
                 </a>
               ) : (
                 <button className={styles.destinationButton} type="button" onClick={saveDraft} disabled={savingDraft}>
-                  {savingDraft ? "Saving…" : `Save as ${platform === "blogger" ? "Blogger" : "Dev.to"} draft`}
+                  {savingDraft ? "Saving…" : `Save as ${platform === "blogger" ? "Blogger" : platform === "sandbox" ? "Sandbox" : "Dev.to"} draft`}
                 </button>
               )}
             </div>

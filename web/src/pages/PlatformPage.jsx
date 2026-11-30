@@ -2,9 +2,10 @@ import { useNavigate } from "react-router-dom";
 import styles from "./PlatformPage.module.css";
 
 const platforms = [
+  { id: "sandbox", name: "Sandbox Blog", description: "Instant local demo blog for judges — no OAuth or blog API key required.", status: "Available", icon: "S" },
+  { id: "blogger", name: "Blogger", description: "Create drafts in a connected Blogger account.", status: "Available", icon: "B" },
   { id: "devto", name: "Dev.to", description: "Create and review unpublished draft articles.", status: "Available", icon: "D" },
   { id: "github", name: "GitHub Pages", description: "Generate a Markdown file and pull-request workflow.", status: "Next", icon: "GH" },
-  { id: "blogger", name: "Blogger", description: "Create drafts in a connected Blogger account.", status: "Available", icon: "B" },
   { id: "wordpress", name: "WordPress", description: "Create drafts through the WordPress REST API.", status: "Later", icon: "W" },
 ];
 
