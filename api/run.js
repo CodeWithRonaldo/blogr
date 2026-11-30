@@ -7,10 +7,7 @@ import {
   searchTreg,
 } from "./lib/pipeline.js";
 import { createDevtoDraft, listDevtoArticles } from "./lib/devto.js";
-import {
-  credentialSession,
-  getBloggerClient,
-} from "./lib/blogger.js";
+import { credentialSession, getBloggerClient } from "./lib/blogger.js";
 import {
   devtoAccountId,
   getAgentSetting,
@@ -26,9 +23,16 @@ import {
   failRun,
   finishRun,
   getRuntimeState,
+  recordEvent,
   startRun,
   updateRunStep,
 } from "./lib/runtime-state.js";
+import {
+  listSandboxPosts,
+  SANDBOX_ACCOUNT_ID,
+  SANDBOX_BLOG_ID,
+  saveSandboxDraft,
+} from "./lib/sandbox.js";
 
 function normalizeBloggerPost(item) {
   return {
@@ -55,13 +59,20 @@ function isOnBlog(source, posts) {
   if (!sourceHost) return true;
   return posts.some((post) => {
     const postHost = hostForUrl(post.url);
-    return postHost && (sourceHost === postHost || sourceHost.endsWith(`.${postHost}`));
+    return (
+      postHost &&
+      (sourceHost === postHost || sourceHost.endsWith(`.${postHost}`))
+    );
   });
 }
 
 async function assertRunActive(signal) {
-  if (signal.aborted) throw signal.reason || new Error("Agent run was cancelled");
-  if (process.env.KILL_SWITCH === "true" || await getAgentSetting("paused", "false") === "true") {
+  if (signal.aborted)
+    throw signal.reason || new Error("Agent run was cancelled");
+  if (
+    process.env.KILL_SWITCH === "true" ||
+    (await getAgentSetting("paused", "false")) === "true"
+  ) {
     throw new Error("Agent is paused or the kill switch is active");
   }
 }
@@ -74,17 +85,26 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
     const session = credentialSession(request);
     if (!session?.blogId) throw new Error("Choose a Blogger blog first");
     const blogger = await getBloggerClient(request);
-    const listed = await blogger.posts.list({
-      blogId: session.blogId,
-      status: ["LIVE"],
-      fetchBodies: true,
-      orderBy: "updated",
-      maxResults: 100,
-    }, { signal });
-    posts = (listed.data.items ?? []).map(normalizeBloggerPost).filter((post) => post.id);
+    const listed = await blogger.posts.list(
+      {
+        blogId: session.blogId,
+        status: ["LIVE"],
+        fetchBodies: true,
+        orderBy: "updated",
+        maxResults: 100,
+      },
+      { signal },
+    );
+    posts = (listed.data.items ?? [])
+      .map(normalizeBloggerPost)
+      .filter((post) => post.id);
     accountId = session.blogId;
     blogId = session.blogId;
-    trace.toolCalls.push({ tool: "blogger.posts.list", status: "ok", resultCount: posts.length });
+    trace.toolCalls.push({
+      tool: "blogger.posts.list",
+      status: "ok",
+      resultCount: posts.length,
+    });
   } else if (platform === "devto") {
     const apiKey = request.body?.apiKey;
     if (!apiKey) throw new Error("Connect your Dev.to account first");
@@ -97,45 +117,91 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
     }));
     accountId = devtoAccountId(apiKey);
     blogId = "devto";
-    trace.toolCalls.push({ tool: "devto.articles.me", status: "ok", resultCount: posts.length });
+    trace.toolCalls.push({
+      tool: "devto.articles.me",
+      status: "ok",
+      resultCount: posts.length,
+    });
+  } else if (platform === "sandbox") {
+    posts = listSandboxPosts();
+    accountId = SANDBOX_ACCOUNT_ID;
+    blogId = SANDBOX_BLOG_ID;
+    trace.toolCalls.push({
+      tool: "sandbox.posts.list",
+      status: "ok",
+      resultCount: posts.length,
+    });
   } else {
     throw new Error("Unsupported platform");
   }
 
-  const recentIdeas = await listResearchIdeas({ platform, accountId, blogId, limit: 30 });
+  const recentIdeas = await listResearchIdeas({
+    platform,
+    accountId,
+    blogId,
+    limit: 30,
+  });
   const titles = posts.map((post) => post.title).filter(Boolean);
-  const requestedFocus = typeof request.body?.researchFocus === "string"
-    ? request.body.researchFocus.trim().slice(0, 240)
-    : "";
-  const requestedNiche = typeof request.body?.blogNiche === "string"
-    ? request.body.blogNiche.trim().slice(0, 240)
-    : "";
-  const savedNiche = requestedNiche || (requestedFocus ? "" : (await getAgentSetting("blog_niche", "")).trim().slice(0, 240));
-  const topLabels = [...new Set(posts.flatMap((post) => post.labels ?? []).filter(Boolean))].slice(0, 4).join(" ");
-  const fallbackFocus = savedNiche || topLabels || (titles[0] ? titles[0].slice(0, 120) : "");
+  const requestedFocus =
+    typeof request.body?.researchFocus === "string"
+      ? request.body.researchFocus.trim().slice(0, 240)
+      : "";
+  const requestedNiche =
+    typeof request.body?.blogNiche === "string"
+      ? request.body.blogNiche.trim().slice(0, 240)
+      : "";
+  const savedNiche =
+    requestedNiche ||
+    (requestedFocus
+      ? ""
+      : (await getAgentSetting("blog_niche", "")).trim().slice(0, 240));
+  const topLabels = [
+    ...new Set(posts.flatMap((post) => post.labels ?? []).filter(Boolean)),
+  ]
+    .slice(0, 4)
+    .join(" ");
+  const fallbackFocus =
+    savedNiche || topLabels || (titles[0] ? titles[0].slice(0, 120) : "");
   const focus = requestedFocus || fallbackFocus;
-  if (!focus) throw new Error("Add a blog niche or research focus before looking for a new post topic");
+  if (!focus)
+    throw new Error(
+      "Add a blog niche or research focus before looking for a new post topic",
+    );
 
-  const rawCompetitors = typeof request.body?.competitorDomains === "string"
-    ? request.body.competitorDomains
-    : await getAgentSetting("competitor_domains", "");
+  const rawCompetitors =
+    typeof request.body?.competitorDomains === "string"
+      ? request.body.competitorDomains
+      : await getAgentSetting("competitor_domains", "");
   const competitors = rawCompetitors
     .split(/[,\n]+/)
-    .map((entry) => entry.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0])
+    .map(
+      (entry) =>
+        entry
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, "")
+          .replace(/^www\./, "")
+          .split("/")[0],
+    )
     .filter((host) => host.includes("."))
     .slice(0, 3);
 
   const year = new Date().getUTCFullYear();
   const queries = competitors.length
     ? [
-      ...competitors.map((domain) => `site:${domain} ${focus}`),
-      `${focus} latest developments unanswered questions ${year}`,
-    ]
+        ...competitors.map((domain) => `site:${domain} ${focus}`),
+        `${focus} latest developments unanswered questions ${year}`,
+      ]
     : [
-      `${focus} competitor articles guides coverage`,
-      `${focus} latest developments unanswered questions practical problems ${year}`,
-    ];
-  updateRunStep("Researching new post opportunities with Treg");
+        `${focus} competitor articles guides coverage`,
+        `${focus} latest developments unanswered questions practical problems ${year}`,
+      ];
+  updateRunStep(`Researching "${focus}" via Treg`);
+  recordEvent(
+    `Loaded ${posts.length} existing posts for ${platform}`,
+    "info",
+    `Niche: "${focus}" · Competitors: ${competitors.length ? competitors.join(", ") : "auto-discovery"}`,
+  );
   const researchCalls = queries.map((query) => ({
     tool: "treg.web.search",
     status: "running",
@@ -144,7 +210,9 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
   trace.toolCalls.push(...researchCalls);
   let researchResults;
   try {
-    researchResults = await Promise.all(queries.map((query) => searchTreg(query, { limit: 8, signal })));
+    researchResults = await Promise.all(
+      queries.map((query) => searchTreg(query, { limit: 8, signal })),
+    );
     researchCalls.forEach((call, index) => {
       call.status = "ok";
       call.resultCount = researchResults[index].length;
@@ -157,24 +225,35 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
   }
   const seen = new Set();
   const seenHosts = new Set();
-  const sources = researchResults.flat().filter((source) => {
-    if (!source.url || !source.summary?.trim() || isOnBlog(source, posts)) return false;
-    let normalizedUrl;
-    try {
-      normalizedUrl = new URL(source.url).href;
-    } catch {
-      return false;
-    }
-    const host = hostForUrl(normalizedUrl);
-    if (seen.has(normalizedUrl) || !host || seenHosts.has(host)) return false;
-    seen.add(normalizedUrl);
-    seenHosts.add(host);
-    return true;
-  }).slice(0, 8);
+  const rawCount = researchResults.flat().length;
+  const sources = researchResults
+    .flat()
+    .filter((source) => {
+      if (!source.url || !source.summary?.trim() || isOnBlog(source, posts))
+        return false;
+      let normalizedUrl;
+      try {
+        normalizedUrl = new URL(source.url).href;
+      } catch {
+        return false;
+      }
+      const host = hostForUrl(normalizedUrl);
+      if (seen.has(normalizedUrl) || !host || seenHosts.has(host)) return false;
+      seen.add(normalizedUrl);
+      seenHosts.add(host);
+      return true;
+    })
+    .slice(0, 8);
+  recordEvent(
+    `Treg found ${sources.length} independent sources (from ${rawCount} raw results)`,
+    sources.length >= 3 ? "info" : "warning",
+    sources.map((s) => hostForUrl(s.url)).join(" · "),
+  );
   if (sources.length < 3) {
     return {
       action: "NO_OPPORTUNITY",
-      reason: "Treg did not find at least three useful independent sources. No draft was generated.",
+      reason:
+        "Treg did not find at least three useful independent sources. No draft was generated.",
       focus,
       sources,
     };
@@ -188,19 +267,26 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
     .slice(0, 3)
     .map((post) => ({
       title: post.title,
-      excerpt: post.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 700),
+      excerpt: post.content
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 700),
     }));
 
   let result;
   try {
-    result = await createResearchDraft({
-      platform,
-      focus,
-      existingTitles: titles,
-      previousIdeas: recentIdeas.map((idea) => idea.title),
-      styleSamples,
-      sources,
-    }, signal);
+    result = await createResearchDraft(
+      {
+        platform,
+        focus,
+        existingTitles: titles,
+        previousIdeas: recentIdeas.map((idea) => idea.title),
+        styleSamples,
+        sources,
+      },
+      signal,
+    );
     writingCall.status = "ok";
   } catch (error) {
     writingCall.status = "error";
@@ -215,12 +301,21 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
     };
   }
 
-  const normalizeTitle = (title) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const normalizeTitle = (title) =>
+    title
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
   const proposedTitle = normalizeTitle(result.draft.title);
-  if ([...titles, ...recentIdeas.map((idea) => idea.title)].some((title) => normalizeTitle(title) === proposedTitle)) {
+  if (
+    [...titles, ...recentIdeas.map((idea) => idea.title)].some(
+      (title) => normalizeTitle(title) === proposedTitle,
+    )
+  ) {
     return {
       action: "NO_OPPORTUNITY",
-      reason: "The researched title matches an existing or recently proposed post. No duplicate draft was generated.",
+      reason:
+        "The researched title matches an existing or recently proposed post. No duplicate draft was generated.",
       focus,
       sources,
     };
@@ -234,7 +329,19 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
     runId,
   });
 
-  const autonomous = request.body?.autonomous === true && process.env.APPROVAL_REQUIRED !== "true";
+  const appUrl = (process.env.APP_URL || "http://127.0.0.1:5173").replace(
+    /\/$/,
+    "",
+  );
+  recordEvent(
+    `Draft synthesized: "${result.draft.title}"`,
+    "info",
+    `${result.draft.wordCount} words · ${result.draft.images?.length || 0} placeholder images · Keyword: ${result.draft.seoKeyword || "n/a"}`,
+  );
+
+  const autonomous =
+    request.body?.autonomous === true &&
+    process.env.APPROVAL_REQUIRED !== "true";
   let action = "NEW_POST_DRAFT";
   let destination;
   if (autonomous) {
@@ -242,36 +349,60 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
     if (platform === "blogger") {
       const session = credentialSession(request);
       const blogger = await getBloggerClient(request);
-      updateRunStep("Creating unpublished Blogger draft");
+      updateRunStep("Saving unpublished Blog draft");
       const insertCall = { tool: "blogger.posts.insert", status: "running" };
       trace.toolCalls.push(insertCall);
-      const created = await blogger.posts.insert({
-        blogId: session.blogId,
-        isDraft: true,
-        requestBody: {
-          title: result.draft.title,
-          content: result.draft.html,
-          labels: result.draft.tags,
+      const created = await blogger.posts.insert(
+        {
+          blogId: session.blogId,
+          isDraft: true,
+          requestBody: {
+            title: result.draft.title,
+            content: result.draft.html,
+            labels: result.draft.tags,
+          },
         },
-      }, { signal });
-      if (!created.data.id) throw new Error("Blogger did not return the created draft ID");
+        { signal },
+      );
+      if (!created.data.id)
+        throw new Error("Blogger did not return the created draft ID");
       insertCall.status = "ok";
       insertCall.draftId = created.data.id;
       destination = { id: created.data.id, url: created.data.url };
       action = "DRAFT_CREATED";
     } else if (platform === "devto") {
       const apiKey = request.body?.apiKey;
-      updateRunStep("Creating unpublished Dev.to draft");
-      const createCall = { tool: "devto.articles.createDraft", status: "running" };
+      updateRunStep("Saving unpublished Blog draft");
+      const createCall = {
+        tool: "devto.articles.createDraft",
+        status: "running",
+      };
       trace.toolCalls.push(createCall);
       const created = await createDevtoDraft(apiKey, result.draft, { signal });
-      if (!created.id) throw new Error("Dev.to did not return the created draft ID");
+      if (!created.id)
+        throw new Error("Dev.to did not return the created draft ID");
       createCall.status = "ok";
       createCall.draftId = String(created.id);
       destination = { id: created.id, url: created.url };
       action = "DRAFT_CREATED";
+    } else if (platform === "sandbox") {
+      updateRunStep("Saving unpublished Blog draft");
+      const createCall = { tool: "sandbox.drafts.save", status: "running" };
+      trace.toolCalls.push(createCall);
+      const created = saveSandboxDraft(result.draft);
+      createCall.status = "ok";
+      createCall.draftId = created.id;
+      destination = { id: created.id, url: created.url };
+      action = "DRAFT_CREATED";
     }
-    if (destination) trace.destination = destination;
+    if (destination) {
+      trace.destination = destination;
+      recordEvent(
+        `Saved unpublished Blog draft (${destination.id})`,
+        "success",
+        `Open in dashboard: ${appUrl}/dashboard`,
+      );
+    }
   }
 
   return {
@@ -284,18 +415,25 @@ async function runResearchMode({ request, platform, runId, trace, signal }) {
 }
 
 export default async function handler(request, response) {
-  if (request.method !== "POST") return response.status(405).json({ error: "Method not allowed" });
-  if (process.env.KILL_SWITCH === "true") return response.status(403).json({ error: "Kill switch is active" });
-  if (getRuntimeState().paused) return response.status(403).json({ error: "Agent is paused" });
+  if (request.method !== "POST")
+    return response.status(405).json({ error: "Method not allowed" });
+  if (process.env.KILL_SWITCH === "true")
+    return response.status(403).json({ error: "Kill switch is active" });
+  if (getRuntimeState().paused)
+    return response.status(403).json({ error: "Agent is paused" });
   const platform = request.body?.platform || "devto";
-  const mode = request.body?.mode === "new-post" ? "new-post" : "maintenance";
+  const mode =
+    request.body?.mode === "maintenance" ? "maintenance" : "new-post";
   const session = platform === "blogger" ? credentialSession(request) : null;
   const apiKey = request.body?.apiKey;
-  const accountId = platform === "blogger"
-    ? session?.blogId || ""
-    : apiKey
-      ? devtoAccountId(apiKey)
-      : "";
+  const accountId =
+    platform === "blogger"
+      ? session?.blogId || ""
+      : platform === "sandbox"
+        ? SANDBOX_ACCOUNT_ID
+        : apiKey
+          ? devtoAccountId(apiKey)
+          : "";
   const runId = crypto.randomUUID();
   const trace = {
     id: runId,
@@ -305,7 +443,7 @@ export default async function handler(request, response) {
   const controller = new AbortController();
   let sendRunResponse;
   try {
-    if (await getAgentSetting("paused", "false") === "true") {
+    if ((await getAgentSetting("paused", "false")) === "true") {
       return response.status(403).json({ error: "Agent is paused" });
     }
     startRun(runId, controller);
@@ -320,8 +458,12 @@ export default async function handler(request, response) {
     });
     sendRunResponse = async (status, body) => {
       trace.finishedAt ||= new Date().toISOString();
-      const tregSearches = trace.toolCalls.filter((c) => c.tool === "treg.web.search").length;
-      const llmCalls = trace.toolCalls.filter((c) => c.tool?.startsWith("llm.")).length;
+      const tregSearches = trace.toolCalls.filter(
+        (c) => c.tool === "treg.web.search",
+      ).length;
+      const llmCalls = trace.toolCalls.filter((c) =>
+        c.tool?.startsWith("llm."),
+      ).length;
       trace.metrics = {
         toolCalls: trace.toolCalls.length,
         tregSearches,
@@ -333,7 +475,18 @@ export default async function handler(request, response) {
           mkdirSync(resolve("traces"), { recursive: true });
           writeFileSync(
             resolve("traces/latest-run.json"),
-            JSON.stringify({ runId, platform, mode, status: status >= 400 ? "failed" : "completed", action: body.action || null, trace }, null, 2),
+            JSON.stringify(
+              {
+                runId,
+                platform,
+                mode,
+                status: status >= 400 ? "failed" : "completed",
+                action: body.action || null,
+                trace,
+              },
+              null,
+              2,
+            ),
           );
         } catch {
           // Ignore read-only filesystem errors in sandboxed/serverless environments.
@@ -357,10 +510,16 @@ export default async function handler(request, response) {
 
     await assertRunActive(controller.signal);
     if (mode === "new-post") {
-      const result = await runResearchMode({ request, platform, runId, trace, signal: controller.signal });
+      const result = await runResearchMode({
+        request,
+        platform,
+        runId,
+        trace,
+        signal: controller.signal,
+      });
       finishRun(
         result.action === "DRAFT_CREATED"
-          ? `Unpublished ${platform === "blogger" ? "Blogger" : "Dev.to"} draft created`
+          ? "Unpublished Blog draft created"
           : result.action === "NEW_POST_DRAFT"
             ? "New post draft is ready for review"
             : result.reason,
@@ -372,13 +531,16 @@ export default async function handler(request, response) {
       if (!session?.blogId) throw new Error("Choose a Blogger blog first");
       await assertRunActive(controller.signal);
       const blogger = await getBloggerClient(request);
-      const listed = await blogger.posts.list({
-        blogId: session.blogId,
-        status: ["LIVE"],
-        fetchBodies: true,
-        orderBy: "updated",
-        maxResults: 500,
-      }, { signal: controller.signal });
+      const listed = await blogger.posts.list(
+        {
+          blogId: session.blogId,
+          status: ["LIVE"],
+          fetchBodies: true,
+          orderBy: "updated",
+          maxResults: 500,
+        },
+        { signal: controller.signal },
+      );
       const allPosts = (listed.data.items ?? [])
         .map(normalizeBloggerPost)
         .filter((post) => post.id);
@@ -391,12 +553,25 @@ export default async function handler(request, response) {
       });
       if (!post) {
         finishRun("No posts available");
-        return await sendRunResponse(200, { post: null, check: null, action: "NO_POSTS_DUE", trace });
+        return await sendRunResponse(200, {
+          post: null,
+          check: null,
+          action: "NO_POSTS_DUE",
+          trace,
+        });
       }
       updateRunStep(`Checking: ${post.title}`);
-      trace.toolCalls.push({ tool: "blogger.posts.list", status: "ok", resultCount: allPosts.length });
+      trace.toolCalls.push({
+        tool: "blogger.posts.list",
+        status: "ok",
+        resultCount: allPosts.length,
+      });
       const check = analyzePost(post);
-      trace.toolCalls.push({ tool: "analyze-post", status: "ok", result: check });
+      trace.toolCalls.push({
+        tool: "analyze-post",
+        status: "ok",
+        result: check,
+      });
       if (check.readiness === "READY") {
         await recordPostAssessment({
           platform: "blogger",
@@ -414,7 +589,14 @@ export default async function handler(request, response) {
           limit: 20,
         });
         finishRun("Post is ready; no changes made");
-        return await sendRunResponse(200, { post, check, action: "NO_ACTION", history, trace, platform });
+        return await sendRunResponse(200, {
+          post,
+          check,
+          action: "NO_ACTION",
+          history,
+          trace,
+          platform,
+        });
       }
       await assertRunActive(controller.signal);
       const sources = await searchTreg(
@@ -422,9 +604,18 @@ export default async function handler(request, response) {
         { signal: controller.signal },
       );
       updateRunStep("Drafting updated post");
-      trace.toolCalls.push({ tool: "treg.web.search", status: "ok", resultCount: sources.length });
+      trace.toolCalls.push({
+        tool: "treg.web.search",
+        status: "ok",
+        resultCount: sources.length,
+      });
       await assertRunActive(controller.signal);
-      const draft = await createDraft(post, sources, controller.signal, "blogger");
+      const draft = await createDraft(
+        post,
+        sources,
+        controller.signal,
+        "blogger",
+      );
       trace.toolCalls.push({ tool: "llm.create-draft", status: "ok" });
       const autonomous = request.body?.autonomous === true;
       await recordPostAssessment({
@@ -443,16 +634,20 @@ export default async function handler(request, response) {
         updateRunStep("Creating unpublished Blogger draft");
         const insertCall = { tool: "blogger.posts.insert", status: "running" };
         trace.toolCalls.push(insertCall);
-        const created = await blogger.posts.insert({
-          blogId: session.blogId,
-          isDraft: true,
-          requestBody: {
-            title: draft.title,
-            content: draft.html,
-            labels: draft.tags,
+        const created = await blogger.posts.insert(
+          {
+            blogId: session.blogId,
+            isDraft: true,
+            requestBody: {
+              title: draft.title,
+              content: draft.html,
+              labels: draft.tags,
+            },
           },
-        }, { signal: controller.signal });
-        if (!created.data.id) throw new Error("Blogger did not return the created draft ID");
+          { signal: controller.signal },
+        );
+        if (!created.data.id)
+          throw new Error("Blogger did not return the created draft ID");
         insertCall.status = "ok";
         insertCall.draftId = created.data.id;
         await recordDraftCreated({
@@ -471,7 +666,147 @@ export default async function handler(request, response) {
         blogId: session.blogId,
         limit: 20,
       });
-      finishRun(autonomous ? "Unpublished Blogger draft created" : "Draft prepared for review");
+      finishRun(
+        autonomous
+          ? "Unpublished Blogger draft created"
+          : "Draft prepared for review",
+      );
+      trace.destination = destination;
+      return await sendRunResponse(200, {
+        post,
+        check,
+        action,
+        sources,
+        draft,
+        history,
+        trace,
+        platform,
+      });
+    }
+
+    if (platform === "sandbox") {
+      updateRunStep("Listing Sandbox Blog posts");
+      await assertRunActive(controller.signal);
+      const allPosts = listSandboxPosts();
+      trace.toolCalls.push({
+        tool: "sandbox.posts.list",
+        status: "ok",
+        resultCount: allPosts.length,
+      });
+      const post = await selectNextPost({
+        platform: "sandbox",
+        accountId: SANDBOX_ACCOUNT_ID,
+        blogId: SANDBOX_BLOG_ID,
+        posts: allPosts,
+        allowRepeatedRuns: true,
+      });
+      if (!post) {
+        finishRun("No posts available");
+        return await sendRunResponse(200, {
+          post: null,
+          check: null,
+          action: "NO_POSTS_DUE",
+          trace,
+          platform,
+        });
+      }
+      updateRunStep(`Checking: ${post.title}`);
+      const check = analyzePost(post);
+      trace.toolCalls.push({
+        tool: "analyze-post",
+        status: "ok",
+        result: check,
+      });
+      if (check.readiness === "READY") {
+        await recordPostAssessment({
+          platform: "sandbox",
+          accountId: SANDBOX_ACCOUNT_ID,
+          blogId: SANDBOX_BLOG_ID,
+          post,
+          readiness: check.readiness,
+          action: "NO_ACTION",
+          runId,
+        });
+        const history = await listPostHistory({
+          platform: "sandbox",
+          accountId: SANDBOX_ACCOUNT_ID,
+          blogId: SANDBOX_BLOG_ID,
+          limit: 20,
+        });
+        finishRun("Post is ready; no changes made");
+        return await sendRunResponse(200, {
+          post,
+          check,
+          action: "NO_ACTION",
+          history,
+          trace,
+          platform,
+        });
+      }
+      await assertRunActive(controller.signal);
+      updateRunStep(`Researching updates via Treg for "${post.title}"`);
+      const sources = await searchTreg(
+        `${post.title} latest sources ${new Date().getUTCFullYear()}`,
+        { signal: controller.signal },
+      );
+      trace.toolCalls.push({
+        tool: "treg.web.search",
+        status: "ok",
+        resultCount: sources.length,
+      });
+      await assertRunActive(controller.signal);
+      updateRunStep("Drafting updated post via LLM");
+      const draft = await createDraft(
+        post,
+        sources,
+        controller.signal,
+        "blogger",
+      );
+      trace.toolCalls.push({ tool: "llm.create-draft", status: "ok" });
+      const autonomous =
+        request.body?.autonomous === true &&
+        process.env.APPROVAL_REQUIRED !== "true";
+      await recordPostAssessment({
+        platform: "sandbox",
+        accountId: SANDBOX_ACCOUNT_ID,
+        blogId: SANDBOX_BLOG_ID,
+        post,
+        readiness: check.readiness,
+        action: autonomous ? "DRAFT_PENDING" : "DRAFT_PREPARED",
+        runId,
+      });
+      let action = "CREATE_DRAFT";
+      let destination;
+      if (autonomous) {
+        await assertRunActive(controller.signal);
+        updateRunStep("Saving unpublished Sandbox draft");
+        const created = saveSandboxDraft(draft);
+        trace.toolCalls.push({
+          tool: "sandbox.drafts.save",
+          status: "ok",
+          draftId: created.id,
+        });
+        await recordDraftCreated({
+          platform: "sandbox",
+          accountId: SANDBOX_ACCOUNT_ID,
+          blogId: SANDBOX_BLOG_ID,
+          postId: post.id,
+          draftId: created.id,
+        });
+        action = "DRAFT_CREATED";
+        destination = { id: created.id, url: created.url };
+      }
+      const history = await listPostHistory({
+        platform: "sandbox",
+        accountId: SANDBOX_ACCOUNT_ID,
+        blogId: SANDBOX_BLOG_ID,
+        limit: 20,
+      });
+      finishRun(
+        autonomous
+          ? "Unpublished Sandbox draft saved"
+          : "Draft prepared for review",
+      );
       trace.destination = destination;
       return await sendRunResponse(200, {
         post,
@@ -487,12 +822,24 @@ export default async function handler(request, response) {
 
     if (!apiKey) throw new Error("Connect your Dev.to account first");
     await assertRunActive(controller.signal);
-    const articles = await listDevtoArticles(apiKey, { signal: controller.signal });
-    trace.toolCalls.push({ tool: "devto.articles.me", status: "ok", resultCount: articles.length });
+    const articles = await listDevtoArticles(apiKey, {
+      signal: controller.signal,
+    });
+    trace.toolCalls.push({
+      tool: "devto.articles.me",
+      status: "ok",
+      resultCount: articles.length,
+    });
     const posts = articles.filter((item) => item.published !== false);
     if (!posts.length) {
       finishRun("No posts available");
-      return await sendRunResponse(200, { post: null, check: null, action: "NO_POSTS", trace, platform });
+      return await sendRunResponse(200, {
+        post: null,
+        check: null,
+        action: "NO_POSTS",
+        trace,
+        platform,
+      });
     }
     const candidates = posts.map((item) => ({
       id: String(item.id),
@@ -511,7 +858,13 @@ export default async function handler(request, response) {
     });
     if (!post) {
       finishRun("No posts due today");
-      return await sendRunResponse(200, { post: null, check: null, action: "NO_POSTS_DUE", trace, platform });
+      return await sendRunResponse(200, {
+        post: null,
+        check: null,
+        action: "NO_POSTS_DUE",
+        trace,
+        platform,
+      });
     }
     updateRunStep(`Checking: ${post.title}`);
     const check = analyzePost(post);
@@ -533,7 +886,14 @@ export default async function handler(request, response) {
         limit: 20,
       });
       finishRun("Post is ready; no changes made");
-      return await sendRunResponse(200, { post, check, action: "NO_ACTION", history, trace, platform });
+      return await sendRunResponse(200, {
+        post,
+        check,
+        action: "NO_ACTION",
+        history,
+        trace,
+        platform,
+      });
     }
     await assertRunActive(controller.signal);
     const sources = await searchTreg(
@@ -541,7 +901,11 @@ export default async function handler(request, response) {
       { signal: controller.signal },
     );
     updateRunStep("Drafting updated post");
-    trace.toolCalls.push({ tool: "treg.web.search", status: "ok", resultCount: sources.length });
+    trace.toolCalls.push({
+      tool: "treg.web.search",
+      status: "ok",
+      resultCount: sources.length,
+    });
     await assertRunActive(controller.signal);
     const draft = await createDraft(post, sources, controller.signal, "devto");
     trace.toolCalls.push({ tool: "llm.create-draft", status: "ok" });
@@ -560,10 +924,16 @@ export default async function handler(request, response) {
     if (autonomous) {
       await assertRunActive(controller.signal);
       updateRunStep("Creating unpublished Dev.to draft");
-      const createCall = { tool: "devto.articles.createDraft", status: "running" };
+      const createCall = {
+        tool: "devto.articles.createDraft",
+        status: "running",
+      };
       trace.toolCalls.push(createCall);
-      const created = await createDevtoDraft(apiKey, draft, { signal: controller.signal });
-      if (!created.id) throw new Error("Dev.to did not return the created draft ID");
+      const created = await createDevtoDraft(apiKey, draft, {
+        signal: controller.signal,
+      });
+      if (!created.id)
+        throw new Error("Dev.to did not return the created draft ID");
       createCall.status = "ok";
       createCall.draftId = String(created.id);
       await recordDraftCreated({
@@ -582,7 +952,11 @@ export default async function handler(request, response) {
       blogId: "devto",
       limit: 20,
     });
-    finishRun(autonomous ? "Unpublished Dev.to draft created" : "Draft prepared for review");
+    finishRun(
+      autonomous
+        ? "Unpublished Dev.to draft created"
+        : "Draft prepared for review",
+    );
     trace.destination = destination;
     return await sendRunResponse(200, {
       post,
@@ -599,7 +973,8 @@ export default async function handler(request, response) {
     trace.finishedAt = new Date().toISOString();
     trace.error = error instanceof Error ? error.message : String(error);
     const status = controller.signal.aborted ? 409 : 502;
-    if (sendRunResponse) return await sendRunResponse(status, { error: trace.error, trace });
+    if (sendRunResponse)
+      return await sendRunResponse(status, { error: trace.error, trace });
     return response.status(status).json({ error: trace.error, trace });
   }
 }
