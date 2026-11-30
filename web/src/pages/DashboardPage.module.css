@@ -1,0 +1,103 @@
+.page { min-height: 100vh; background: #f6f7f9; }
+.topbar { height: 68px; background: #fff; border-bottom: 1px solid #e7e9ef; display: flex; align-items: center; justify-content: space-between; padding: 0 36px; }
+.brand { border: 0; background: transparent; display: flex; align-items: center; gap: 10px; color: #17191f; cursor: pointer; }
+.logo { width: 34px; height: 34px; border-radius: 10px; background: #5b5ce2; color: #fff; display: grid; place-items: center; font-weight: 850; }
+.topActions { display: flex; align-items: center; gap: 9px; color: #707480; font-size: 13px; }
+.statusDot { width: 8px; height: 8px; border-radius: 50%; background: #45a778; box-shadow: 0 0 0 4px #edf8f2; }
+.statusDot.paused { background: #d89b45; box-shadow: 0 0 0 4px #fff5e4; }
+.pauseButton { margin-left: 8px; height: 38px; border: 1px solid #e0e2e8; border-radius: 8px; background: #fff; padding: 0 13px; color: #8c4d4d; font-weight: 750; cursor: pointer; }
+.resumeButton { color: #39775a; }
+.content { max-width: 1240px; margin: 0 auto; padding: 38px 36px 70px; }
+.heading { display: flex; align-items: flex-end; justify-content: space-between; }
+.eyebrow { color: #5b5ce2; text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 850; margin: 0 0 7px; }
+.heading h1 { margin: 0; font-size: 32px; letter-spacing: -.04em; }
+.runButton { height: 44px; border: 0; border-radius: 9px; background: #17191f; color: #fff; padding: 0 18px; font-weight: 800; cursor: pointer; }
+.runButton:disabled { opacity: .5; cursor: not-allowed; }
+.error { margin-top: 16px; background: #fff1f1; color: #9d3030; border-radius: 9px; padding: 12px; }
+.modePanel, .draftPanel { margin-top: 18px; background: #fff; border: 1px solid #e7e9ef; border-radius: 12px; padding: 18px; }
+.modePanel h2 { margin: 0; font-size: 17px; }
+.modeButtons { display: flex; gap: 9px; margin-top: 15px; }
+.modeButtons button, .destinationButton { min-height: 40px; border: 1px solid #e0e2e8; border-radius: 8px; background: #fff; color: #555966; padding: 0 13px; font-weight: 750; cursor: pointer; }
+.modeButtons .selectedMode { border-color: #5b5ce2; background: #f1f1ff; color: #4546c6; }
+.focusField { display: grid; gap: 7px; margin-top: 15px; color: #555966; font-size: 12px; font-weight: 750; }
+.focusField input { width: 100%; max-width: 700px; height: 40px; border: 1px solid #e0e2e8; border-radius: 8px; padding: 0 11px; color: #17191f; font: inherit; font-weight: 450; }
+.focusField small { color: #969aa5; font-weight: 450; }
+.nicheHint { margin: 12px 0 0; color: #707480; font-size: 13px; }
+.linkButton { border: 0; background: none; color: #5b5ce2; font: inherit; font-weight: 750; padding: 0; cursor: pointer; text-decoration: underline; }
+.draftHtml { margin-top: 14px; line-height: 1.7; color: #17191f; font-size: 15px; }
+.draftHtml h2 { margin: 22px 0 8px; font-size: 20px; letter-spacing: -.02em; }
+.draftHtml h3 { margin: 18px 0 6px; font-size: 16px; }
+.draftHtml p { margin: 0 0 12px; }
+.draftHtml ul { margin: 0 0 12px; padding-left: 20px; }
+.draftHtml a { color: #5b5ce2; text-decoration: underline; }
+.seoMeta { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 12px 0; padding: 12px 14px; border: 1px solid #e7e9ef; border-radius: 10px; background: #fafbfe; font-size: 13px; color: #555966; }
+.metaDescription { flex-basis: 100%; margin: 2px 0 0; color: #17191f; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 26px; }
+.metrics article { min-height: 118px; background: #fff; border: 1px solid #e7e9ef; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; }
+.metrics article > span { color: #707480; font-size: 12px; }
+.metrics article strong { margin-top: 15px; font-size: 17px; }
+.metrics article small { color: #969aa5; margin-top: 6px; }
+.grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; margin-top: 12px; }
+.panel, .timelinePanel { background: #fff; border: 1px solid #e7e9ef; border-radius: 12px; padding: 18px; }
+.panelHeader { display: flex; align-items: flex-start; justify-content: space-between; }
+.panelHeader p { color: #707480; margin: 0 0 5px; font-size: 12px; }
+.panelHeader h2 { margin: 0; font-size: 17px; }
+.liveBadge { border-radius: 999px; background: #f1f2f5; color: #707480; padding: 5px 9px; font-size: 11px; font-weight: 800; }
+.liveBadge.live { background: #edf8f2; color: #39775a; }
+.lastRun { display: grid; gap: 10px; margin-top: 18px; }
+.lastRun div { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid #eceef3; }
+.lastRun span { color: #707480; font-size: 12px; }
+.lastRun strong { text-align: right; font-size: 13px; }
+.empty { min-height: 150px; display: grid; place-items: center; color: #969aa5; font-size: 13px; }
+.safetyList { display: grid; margin-top: 14px; }
+.safetyList div { min-height: 46px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eceef3; font-size: 12px; }
+.safetyList span { color: #707480; }
+.pauseWide { width: 100%; height: 42px; border: 0; border-radius: 8px; background: #fff1f1; color: #9d3030; font-weight: 800; margin-top: 10px; cursor: pointer; }
+.resumeWide { background: #edf8f2; color: #39775a; }
+.timelinePanel { margin-top: 12px; }
+.timelinePanel .panelHeader button { border: 0; background: transparent; color: #5b5ce2; font-weight: 750; cursor: pointer; }
+.timeline { margin-top: 14px; }
+.historyList { margin-top: 12px; }
+.historyRow { min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: 20px; border-top: 1px solid #eceef3; }
+.historyRow > div { display: grid; gap: 4px; }
+.historyRow strong { font-size: 13px; }
+.historyRow small { color: #969aa5; }
+.historyRow button { border: 0; background: transparent; color: #5b5ce2; font-weight: 750; cursor: pointer; white-space: nowrap; }
+.historyMeta { text-align: right; }
+.historyMeta span { font-size: 12px; color: #39775a; font-weight: 750; }
+.draftPanel .panelHeader { gap: 15px; align-items: center; }
+.draftPanel h2 { max-width: 760px; }
+.destinationButton { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; text-decoration: none; background: #17191f; border-color: #17191f; color: #fff; }
+.destinationButton:disabled { opacity: .5; cursor: wait; }
+.opportunity, .draftSummary { color: #555966; line-height: 1.6; }
+.draftSummary { padding-top: 12px; border-top: 1px solid #eceef3; }
+.draftContent { margin-top: 15px; }
+.draftContent summary { color: #5b5ce2; font-weight: 750; cursor: pointer; }
+.draftContent pre { max-height: 560px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f8fa; border-radius: 8px; padding: 16px; color: #30333b; font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sourceList { border-top: 1px solid #eceef3; margin-top: 16px; padding-top: 14px; }
+.sourceList h3 { margin: 0 0 8px; font-size: 13px; }
+.sourceList ul { margin: 0; padding-left: 20px; color: #5b5ce2; }
+.sourceList li { margin: 7px 0; }
+.sourceList a { color: inherit; overflow-wrap: anywhere; }
+.event { display: grid; grid-template-columns: 24px 1fr; align-items: start; min-height: 54px; }
+.eventDot { width: 8px; height: 8px; border-radius: 50%; background: #9ca0aa; margin: 5px auto 0; box-shadow: 0 0 0 4px #f1f2f5; }
+.eventDot.success { background: #45a778; box-shadow: 0 0 0 4px #edf8f2; }
+.eventDot.error { background: #c95d5d; box-shadow: 0 0 0 4px #fff1f1; }
+.eventDot.warning { background: #d89b45; box-shadow: 0 0 0 4px #fff5e4; }
+.event div { display: grid; gap: 3px; }
+.event strong { font-size: 13px; }
+.event small { color: #969aa5; }
+@media (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .topbar { padding: 0 16px; }
+  .topActions > span:not(.statusDot) { display: none; }
+  .content { padding: 28px 16px 50px; }
+  .heading { align-items: center; }
+  .heading h1 { font-size: 26px; }
+  .metrics { grid-template-columns: 1fr; }
+  .modeButtons { flex-direction: column; }
+  .draftPanel .panelHeader { align-items: flex-start; flex-direction: column; }
+}

@@ -1,0 +1,26 @@
+.page { min-height: 100%; padding: 48px 44px; }
+.content { max-width: 720px; margin: 0 auto; }
+.back { color: #707480; font-size: 13px; }
+.eyebrow { margin: 38px 0 8px; color: #5b5ce2; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 800; }
+.content h1 { margin: 0; font-size: 34px; letter-spacing: -.04em; }
+.intro { color: #707480; line-height: 1.6; }
+.permissionGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 26px 0; }
+.permissionGrid div { border: 1px solid #e7e9ef; border-radius: 10px; padding: 14px; background: #fff; display: grid; gap: 5px; }
+.permissionGrid strong { font-size: 13px; }
+.permissionGrid span { color: #707480; font-size: 12px; line-height: 1.4; }
+.permissionGrid button { border: 1px solid #e7e9ef; border-radius: 10px; padding: 14px; background: #fff; display: grid; gap: 5px; text-align: left; cursor: pointer; }
+.permissionGrid button:hover { border-color: #cacbef; }
+.form { display: grid; gap: 10px; border: 1px solid #e7e9ef; background: #fff; border-radius: 14px; padding: 22px; }
+.form label { font-size: 13px; font-weight: 750; }
+.form input, .form select { height: 44px; border: 1px solid #dfe2ea; border-radius: 8px; padding: 0 12px; background: #fff; font: inherit; color: #17191f; }
+.scheduleGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+.scheduleGrid > div { display: grid; gap: 8px; }
+.help { color: #8a8e99; font-size: 12px; }
+.error { background: #fff1f1; color: #9d3030; border-radius: 8px; padding: 12px; font-size: 13px; }
+.success { background: #edf8f2; color: #39775a; border-radius: 8px; padding: 12px; font-size: 13px; display: flex; gap: 6px; }
+.success span { color: #6f8177; }
+.actions { display: flex; gap: 10px; margin-top: 8px; }
+.actions button { height: 42px; border: 0; border-radius: 8px; background: #5b5ce2; color: #fff; padding: 0 16px; font-weight: 750; }
+.actions button:disabled { opacity: .55; cursor: not-allowed; }
+.actions .secondary { background: #17191f; }
+@media (max-width: 760px) { .page { padding: 36px 20px; } .permissionGrid { grid-template-columns: 1fr; } }

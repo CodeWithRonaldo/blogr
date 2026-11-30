@@ -1,0 +1,11 @@
+.page { max-width: 1040px; margin: 0 auto; padding: 48px 44px; }
+.eyebrow { color: #5b5ce2; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 800; }
+.page h1 { margin: 8px 0 26px; font-size: 34px; letter-spacing: -.04em; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.grid section { border: 1px solid #e7e9ef; border-radius: 12px; background: #fff; padding: 18px; }
+.grid section > span { color: #5b5ce2; font-size: 12px; font-weight: 850; }
+.grid h2 { font-size: 17px; margin: 12px 0 6px; }
+.grid p, .note p { color: #707480; line-height: 1.55; margin: 0; }
+.note { margin-top: 16px; border-left: 3px solid #e2ae55; background: #fffaf0; padding: 14px 16px; }
+.note strong { display: block; margin-bottom: 5px; }
+@media (max-width: 760px) { .page { padding: 36px 20px; } .grid { grid-template-columns: 1fr; } }

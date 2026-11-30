@@ -1,0 +1,27 @@
+.page { max-width: 1040px; margin: 0 auto; padding: 48px 44px 80px; }
+.header { max-width: 620px; }
+.eyebrow { color: #5b5ce2; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 800; }
+.header h1 { margin: 8px 0; font-size: 34px; letter-spacing: -.04em; }
+.header p:last-child { color: #707480; }
+.runForm { margin-top: 30px; display: grid; gap: 8px; }
+.runForm label { font-size: 13px; font-weight: 750; }
+.inputRow { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.inputRow input { height: 46px; border: 1px solid #dfe2ea; border-radius: 9px; padding: 0 13px; }
+.inputRow button, .create { height: 46px; border: 0; border-radius: 9px; background: #5b5ce2; color: #fff; padding: 0 18px; font-weight: 800; }
+.error { margin-top: 14px; border-radius: 9px; background: #fff1f1; color: #9d3030; padding: 12px; }
+.result { margin-top: 22px; border: 1px solid #e7e9ef; border-radius: 14px; background: #fff; padding: 22px; }
+.resultHeader { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+.status { color: #39775a; background: #edf8f2; border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 850; }
+.resultHeader h2 { margin: 14px 0 0; font-size: 22px; }
+.score { display: flex; align-items: baseline; color: #707480; }
+.score strong { color: #17191f; font-size: 30px; }
+.reasons { color: #707480; margin: 16px 0 0; }
+.noAction { margin-top: 18px; background: #edf8f2; color: #39775a; border-radius: 8px; padding: 14px; }
+.preview { margin-top: 20px; border-top: 1px solid #eceef3; padding-top: 18px; }
+.markdown { max-height: 360px; overflow: auto; white-space: pre-wrap; color: #555966; background: #f8f8fb; border-radius: 8px; padding: 16px; line-height: 1.7; font-size: 13px; }
+.create { display: inline-grid; place-items: center; margin-top: 16px; text-decoration: none; }
+.connectionCard { margin-top: 24px; border: 1px solid #e7e9ef; border-radius: 12px; background: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+.connectionCard div { display: grid; gap: 6px; }
+.connectionCard button, .runForm button { height: 42px; border: 0; border-radius: 8px; background: #17191f; color: #fff; padding: 0 16px; font-weight: 750; }
+.runForm button { background: #5b5ce2; }
+@media (max-width: 760px) { .page { padding: 36px 20px; } .inputRow { grid-template-columns: 1fr; } }
