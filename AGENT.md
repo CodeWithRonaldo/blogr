@@ -6,8 +6,8 @@
 ## Models & Research Providers
 
 - **Treg (`treg.web.search`):** Performs all open-web research, competitor coverage discovery, and source retrieval.
-- **Groq (`openai/gpt-oss-120b` / `llama-3.3-70b-versatile`):** Synthesizes SEO-ready, style-matched drafts grounded strictly in Treg source summaries and the connected blog's existing posts. The LLM never browses the web.
-- **Gemini (`gemini-3.8-flash` / `gemini-2.5-flash`):** Configured fallback model in CLI mode (`src/llm.ts`) if Groq fails.
+- **Groq (`openai/gpt-oss-120b`):** Synthesizes SEO-ready, style-matched drafts grounded strictly in Treg source summaries and the connected blog's existing posts. The LLM never browses the web.
+- **Gemini (`gemini-3.8-flash`):** Configured fallback model in CLI mode (`src/llm.ts`) if Groq fails; the web server (`api/lib/pipeline.js`) uses Groq directly.
 
 ## Tools
 

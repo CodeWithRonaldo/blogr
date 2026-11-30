@@ -2,15 +2,14 @@
 
 **Agentware 2026 Track:** Research & Study
 
-DBlogr is an unattended blog maintenance and content-gap agent for **Blogger** and **Dev.to**. It audits existing posts, researches competitor coverage and content gaps through **Treg**, writes publish-ready, SEO-ready drafts in the blogger's own voice, and saves **unpublished drafts only** — never publishing, editing, or deleting live posts automatically.
+DBlogr is an unattended **competitor-spy and content-gap blogging agent** for **Sandbox Blog**, **Blogger**, and **Dev.to**. It learns your blog's niche and writing style, spies on competitor coverage via **Treg**, identifies uncovered topic gaps, writes publish-ready, SEO-ready drafts, and saves **unpublished drafts only** — never publishing, editing, or deleting live posts automatically.
 
-## Setup (Under 15 Minutes)
+## Judge Quickstart (Under 5 Minutes — No OAuth Required)
 
 Requirements:
 - Node.js 24+
 - Groq API key ([console.groq.com/keys](https://console.groq.com/keys) — free tier)
 - Treg token & endpoint ([treg.to](https://treg.to) — covered by Agentware credits)
-- Google OAuth app with **Blogger v3 API** enabled (or a free **Dev.to** API key)
 
 1. Install and configure environment variables:
 
@@ -19,21 +18,21 @@ npm install
 cp .env.example .env
 ```
 
-2. Open `.env` and fill in:
-   - `GROQ_API_KEY`
-   - `TREG_TOKEN` and `TREG_ENDPOINT=https://treg.to`
-   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI=http://127.0.0.1:8788/api/blogger/callback`, and `BLOGGER_SESSION_SECRET`
+2. Open `.env` and fill in `GROQ_API_KEY` and `TREG_TOKEN` (no Google OAuth or Dev.to key needed for Sandbox mode).
 
-3. Start the web app, API, and unattended scheduler:
+3. Start the web app, API, live terminal logger, and unattended scheduler:
 
 ```bash
 npm run web:dev
 ```
 
 4. Open `http://127.0.0.1:5173`:
-   - Connect **Blogger** (Google OAuth, select a test blog) or **Dev.to** (API key).
-   - Enter your **Blog niche**, optional **Competitor domains (up to 3)**, and set your independent **Existing post check** and **New post creation** schedules (cadence + UTC time).
-   - DBlogr runs unattended on your schedule, or you can trigger **Check next post** / **Research & draft** from the dashboard.
+   - Select **Sandbox Blog** (instant local demo blog with 3 sample posts — no personal credentials required).
+   - Set your **Blog niche**, optional **Competitor domains (up to 3)**, and your **Automated run schedule (UTC)**, then click **Connect Sandbox & open dashboard**.
+   - Click **Find opportunity & draft** (or let the scheduler fire automatically) and watch both the **Live monitor** in the UI and the **formatted `[DBlogr]` logs** streaming in your terminal.
+   - Click **Pause agent** mid-run to verify the `AbortController` kill switch cancels in-flight requests immediately.
+
+*(Optional: to connect a real **Blogger** account or **Dev.to** account instead, select **Blogger** or **Dev.to** on the first screen and add your Google OAuth / Dev.to credentials to `.env`.)*
 
 ## Safety Controls
 
