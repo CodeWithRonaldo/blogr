@@ -1,0 +1,32 @@
+{
+  "name": "dblogr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "web:build": "vite build",
+    "web:dev": "concurrently -k \"vite --host 127.0.0.1\" \"node api/dev-server.js\"",
+    "start": "node --experimental-strip-types src/cli.ts",
+    "dblogr": "node --experimental-strip-types src/cli.ts",
+    "gapilot": "node --experimental-strip-types src/cli.ts",
+    "test": "node --experimental-strip-types --test src/**/*.test.ts api/**/*.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "googleapis": "^166.0.0",
+    "pg": "^8.16.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.6",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@vitejs/plugin-react": "^5.1.1",
+    "concurrently": "^9.2.1",
+    "vite": "^7.2.2",
+    "typescript": "^5.9.3"
+  }
+}

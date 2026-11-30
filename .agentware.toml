@@ -1,0 +1,4 @@
+name = "DBlogr"
+track = "Research & Study"
+pitch = "An unattended blog maintenance and content-gap agent that audits existing posts, researches competitor gaps via Treg, and saves SEO-ready unpublished drafts with a live monitor, audit trail, and mid-run kill switch."
+license = "MIT"
