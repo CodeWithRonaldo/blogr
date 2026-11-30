@@ -1,12 +1,12 @@
 {
-  "runId": "fc45aa9d-94fe-4aa7-93eb-e62273425130",
+  "runId": "1077e840-7d14-44ad-a19a-90787adf6806",
   "platform": "blogger",
   "mode": "new-post",
-  "status": "failed",
-  "action": null,
+  "status": "completed",
+  "action": "DRAFT_CREATED",
   "trace": {
-    "id": "fc45aa9d-94fe-4aa7-93eb-e62273425130",
-    "startedAt": "2026-11-30T16:55:05.941Z",
+    "id": "1077e840-7d14-44ad-a19a-90787adf6806",
+    "startedAt": "2026-11-30T17:36:13.989Z",
     "toolCalls": [
       {
         "tool": "blogger.posts.list",
@@ -15,21 +15,35 @@
       },
       {
         "tool": "treg.web.search",
-        "status": "error",
-        "query": "SEO competitor articles guides coverage"
+        "status": "ok",
+        "query": "backlinking competitor articles guides coverage",
+        "resultCount": 8
       },
       {
         "tool": "treg.web.search",
-        "status": "error",
-        "query": "SEO latest developments unanswered questions practical problems 2026"
+        "status": "ok",
+        "query": "backlinking latest developments unanswered questions practical problems 2026",
+        "resultCount": 8
+      },
+      {
+        "tool": "llm.create-research-draft",
+        "status": "ok"
+      },
+      {
+        "tool": "blogger.posts.insert",
+        "status": "ok",
+        "draftId": "8698858064275925676"
       }
     ],
-    "finishedAt": "2026-11-30T16:55:07.668Z",
-    "error": "Agent paused",
+    "destination": {
+      "id": "8698858064275925676",
+      "url": "https://freedtec.blogspot.com/"
+    },
+    "finishedAt": "2026-11-30T17:36:29.940Z",
     "metrics": {
-      "toolCalls": 3,
+      "toolCalls": 5,
       "tregSearches": 2,
-      "llmCalls": 0,
+      "llmCalls": 1,
       "estimatedCostUsd": "$0.00 (Groq free tier / Treg credits)"
     }
   }

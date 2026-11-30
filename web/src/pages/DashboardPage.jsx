@@ -23,7 +23,6 @@ export default function DashboardPage() {
     }
   });
   const [error, setError] = useState("");
-  const [running, setRunning] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const [history, setHistory] = useState([]);
   const [recentRuns, setRecentRuns] = useState([]);
@@ -114,34 +113,6 @@ export default function DashboardPage() {
       setRuntime(body);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
-    }
-  }
-
-  async function runNow() {
-    setRunning(true);
-    setError("");
-    try {
-      const response = await fetch("/api/run", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          platform,
-          mode: "new-post",
-          autonomous: true,
-          apiKey: sessionStorage.getItem("gapilot_devto_key"),
-        }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Run failed");
-      setResult(body);
-      sessionStorage.setItem("gapilot_last_trace", JSON.stringify(body));
-      await refreshRuntime();
-      await refreshHistory();
-      await refreshRuns();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
-    } finally {
-      setRunning(false);
     }
   }
 
@@ -240,9 +211,6 @@ export default function DashboardPage() {
               </button>
             </p>
           </div>
-          <button className={styles.runButton} type="button" onClick={runNow} disabled={running || runtime.paused}>
-            {running ? "Researching…" : "Find opportunity & draft"}
-          </button>
         </div>
 
         {error && <div className={styles.error} role="alert">{error}</div>}
